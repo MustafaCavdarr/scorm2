@@ -1,0 +1,22 @@
+{% extends "base.html" %}{% block icerik %}
+<p class="ince"><a href="/panel/kurslar">← Kurslar</a></p>
+<h1>{{ k.ad }}</h1>
+<p class="ince">Kurs kodu (paket üreticide kullanılır): <span class="anahtar">{{ k.kod }}</span> · {{ sayi }} video</p>
+{% if izin('kurs_yaz') %}
+<form method="post" action="/panel/kurs/{{ k.id }}/guncelle" class="kutu" style="margin-top:14px"><input type="hidden" name="csrf" value="{{ csrf }}">
+  <div class="satir" style="margin-bottom:12px"><label>Kurs adı<input name="ad" value="{{ k.ad }}" required style="min-width:300px"></label>
+  <label style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" name="aktif" value="1" {% if k.aktif %}checked{% endif %}> Yayında</label></div>
+  <label>Videolar (her satır: <em>başlık | bağlantı | süre_dk | eğitmen | açıklama</em>; sıra içindekiler sırasıdır)
+    <textarea name="videolar" spellcheck="false">{{ metin }}</textarea></label>
+  <p class="ince" style="margin:8px 0 12px">Kaydettiğiniz anda tüm paketler yeni listeyi kullanır; paketi yeniden üretmeniz gerekmez.</p>
+  <button type="submit">Kaydet</button>
+</form>
+<form method="post" action="/panel/kurs/{{ k.id }}/csv" enctype="multipart/form-data" class="kutu"><input type="hidden" name="csrf" value="{{ csrf }}">
+  <div class="satir"><label>CSV ile video listesini değiştir<input type="file" name="dosya" accept=".csv,text/csv" required></label>
+  <button class="ikincil" type="submit">Yükle</button></div></form>
+{% else %}
+<div class="kutu" style="margin-top:14px"><p class="ince" style="margin-bottom:8px">Bu sayfa yalnızca görüntülemeye açıktır; video listesini admin düzenler.</p>
+<table><tr><th>#</th><th>Başlık</th><th>Süre (dk)</th><th>Eğitmen</th></tr>
+{% for satir in metin.split('\n') if satir.strip() %}{% set p = satir.split(' | ') %}<tr><td>{{ loop.index }}</td><td>{{ p[0] }}</td><td>{{ p[2] if p|length > 2 }}</td><td>{{ p[3] if p|length > 3 }}</td></tr>{% endfor %}</table></div>
+{% endif %}
+{% endblock %}

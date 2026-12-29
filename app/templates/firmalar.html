@@ -1,0 +1,33 @@
+{% extends "base.html" %}{% block icerik %}
+<h1>Firmalar <a href="/panel/toplu-atama" class="dugme ikincil" style="margin-left:14px;font-size:13px;padding:6px 14px">Toplu lisans atama →</a></h1>
+{% if yaklasan %}
+<div class="kutu uyari"><a href="/panel/uyarilar" style="float:right">Tümünü gör →</a><strong>Yenileme gereken lisanslar ({{ uyari_gun }} gün içinde bitecek veya bitmiş)</strong>
+<table style="margin-top:8px"><tr><th>Firma</th><th>Kurs</th><th>Bitiş</th><th>Durum</th></tr>
+{% for f, l, etiket, sinif, kalan in yaklasan %}
+<tr><td><a href="/panel/firma/{{ f.id }}">{{ f.ad }}</a></td><td>{{ l.kurs.ad }}</td><td>{{ l.bitis|tarih }}</td>
+<td><span class="rozet {{ sinif }}">{{ etiket }}</span></td></tr>{% endfor %}</table></div>
+{% endif %}
+{% if tanimsiz %}
+<div class="kutu uyari"><strong>Tanınmayan alan adları</strong> <span class="ince">· genel paket bu alan adlarından açıldı ama henüz bir firmaya bağlı değil</span>
+<table style="margin-top:8px"><tr><th>Alan adı</th><th>Kurs</th><th>Son deneme</th><th>Deneme</th><th>Firmaya ata</th></tr>
+{% for t in tanimsiz %}<tr><td><strong>{{ t.alan }}</strong></td><td class="ince">{{ t.kurs_kodu }}</td><td class="ince">{{ t.son|zaman }}</td><td>{{ t.sayi }}</td>
+<td><div class="satir">
+  <form method="post" action="/panel/alan/{{ t.id }}/ata" class="satir"><input type="hidden" name="csrf" value="{{ csrf }}">
+    <select name="firma_id">{% for f in firma_secenekleri %}<option value="{{ f.id }}">{{ f.ad }}</option>{% endfor %}</select>
+    <button class="kucuk" type="submit">Ata</button></form>
+  <form method="post" action="/panel/alan/{{ t.id }}/sil"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="ikincil kucuk" type="submit">Yoksay</button></form>
+</div></td></tr>{% endfor %}</table></div>
+{% endif %}
+<div class="kutu"><table>
+<tr><th>Firma</th><th>Lisanslar</th><th>Durum</th></tr>
+{% for f, durumlar in satirlar %}
+<tr><td><a href="/panel/firma/{{ f.id }}">{{ f.ad }}</a>{% if not f.aktif %} <span class="rozet gri">Devre dışı</span>{% endif %}</td>
+<td>{% for l, etiket, sinif, kalan in durumlar %}<div>{{ l.kurs.ad }} <span class="ince">· bitiş {{ l.bitis|tarih }} · {{ l.adet }} kullanıcı</span>
+ <span class="rozet {{ sinif }}">{{ etiket }}</span></div>{% else %}<span class="ince">Lisans yok</span>{% endfor %}</td>
+<td></td></tr>
+{% else %}<tr><td colspan="3" class="ince">Henüz firma yok.</td></tr>{% endfor %}
+</table></div>
+<h2>Yeni firma</h2>
+<form method="post" action="/panel/firma/yeni" class="satir"><input type="hidden" name="csrf" value="{{ csrf }}">
+<label>Firma adı<input name="ad" required style="min-width:280px"></label><button type="submit">Firma ekle</button></form>
+{% endblock %}

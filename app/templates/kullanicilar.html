@@ -1,0 +1,34 @@
+{% extends "base.html" %}{% block icerik %}
+<h1>Kullanıcılar</h1>
+<div class="kutu">
+  <table><tr><th>Kullanıcı</th><th>Ad soyad / rol</th><th>Durum</th><th>Son giriş</th><th>Parola</th></tr>
+  {% for k in liste %}{% set ben = (k.id == kullanici.id) %}
+  <tr>
+    <td><strong>{{ k.kullanici }}</strong>{% if ben %} <span class="ince">(siz)</span>{% endif %}
+      {% if k.parola_degistir %}<div class="ince">parola değişimi bekleniyor</div>{% endif %}</td>
+    <td><form method="post" action="/panel/kullanici/{{ k.id }}/guncelle" class="satir"><input type="hidden" name="csrf" value="{{ csrf }}">
+      <input name="ad_soyad" value="{{ k.ad_soyad }}" placeholder="Ad soyad" style="width:170px">
+      <select name="rol" {% if ben %}disabled{% endif %}>{% for kod, ad in roller.items() %}<option value="{{ kod }}" {% if k.rol == kod %}selected{% endif %}>{{ ad }}</option>{% endfor %}</select>
+      <label style="flex-direction:row;align-items:center;gap:6px;color:var(--murekkep)"><input type="checkbox" name="aktif" value="1" {% if k.aktif %}checked{% endif %} {% if ben %}disabled{% endif %}> Aktif</label>
+      <button class="ikincil kucuk" type="submit">Kaydet</button></form></td>
+    <td>{% if k.aktif %}<span class="rozet yesil">Aktif</span>{% else %}<span class="rozet gri">Devre dışı</span>{% endif %}</td>
+    <td class="ince">{{ k.son_giris|zaman if k.son_giris else '—' }}</td>
+    <td>{% if not ben %}<form method="post" action="/panel/kullanici/{{ k.id }}/parola-sifirla" class="satir" onsubmit="return confirm('Parola sıfırlansın ve açık oturumları kapansın mı?')">
+      <input type="hidden" name="csrf" value="{{ csrf }}"><input name="parola" type="text" autocomplete="off" placeholder="boşsa otomatik" style="width:140px">
+      <button class="ikincil kucuk" type="submit">Sıfırla</button></form>{% else %}<a href="/panel/profil">Profil</a>{% endif %}</td>
+  </tr>{% endfor %}</table>
+</div>
+<h2>Yeni kullanıcı</h2>
+<form method="post" action="/panel/kullanici/yeni" class="kutu"><input type="hidden" name="csrf" value="{{ csrf }}">
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;align-items:end">
+    <label>Kullanıcı adı<input name="kullanici" required pattern="[a-z0-9._-]{3,40}" title="küçük harf, rakam, nokta, tire, alt çizgi (3–40)"></label>
+    <label>Ad soyad<input name="ad_soyad"></label>
+    <label>Rol<select name="rol">{% for kod, ad in roller.items() %}<option value="{{ kod }}" {% if kod == 'yonetici' %}selected{% endif %}>{{ ad }}</option>{% endfor %}</select></label>
+    <label>Geçici parola (boşsa otomatik üretilir)<input name="parola" type="text" autocomplete="off"></label>
+    <button type="submit">Kullanıcı ekle</button>
+  </div>
+  <p class="ince" style="margin-top:10px">Yeni kullanıcı ilk girişte parolasını değiştirmek zorundadır.</p>
+</form>
+<h2>Roller</h2>
+<div class="kutu">{% for kod, ad in roller.items() %}<p style="margin-bottom:8px"><span class="rozet mavi">{{ ad }}</span> {{ rol_aciklama[kod] }}</p>{% endfor %}</div>
+{% endblock %}

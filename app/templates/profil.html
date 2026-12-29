@@ -1,0 +1,21 @@
+{% extends "base.html" %}{% block icerik %}
+<h1>Profilim</h1>
+{% if kullanici.parola_degistir %}
+<div class="kutu uyari"><strong>Devam etmeden önce parolanızı değiştirin.</strong><br>
+Parolanız yönetici tarafından belirlendi veya sıfırlandı; yalnızca sizin bileceğiniz yeni bir parola seçin.</div>
+{% endif %}
+<div class="kutu">
+  <p><strong>{{ kullanici.ad_soyad or kullanici.kullanici }}</strong> <span class="ince">({{ kullanici.kullanici }})</span></p>
+  <p style="margin-top:6px">Rol: <span class="rozet mavi">{{ roller[kullanici.rol] }}</span></p>
+  <p class="ince" style="margin-top:6px">{{ rol_aciklama[kullanici.rol] }}</p>
+</div>
+<h2>Parola değiştir</h2>
+<form method="post" action="/panel/profil/parola" class="kutu" style="display:grid;gap:14px;max-width:420px">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <label>Mevcut parola<input type="password" name="mevcut" autocomplete="current-password" required></label>
+  <label>Yeni parola (en az 10 karakter)<input type="password" name="yeni" autocomplete="new-password" minlength="10" required></label>
+  <label>Yeni parola (tekrar)<input type="password" name="yeni2" autocomplete="new-password" minlength="10" required></label>
+  <button type="submit">Parolayı değiştir</button>
+  <p class="ince">Parolanızı değiştirdiğinizde diğer cihazlardaki oturumlarınız kapanır.</p>
+</form>
+{% endblock %}

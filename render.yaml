@@ -1,0 +1,27 @@
+# Render Blueprint: ücretsiz web servisi + ücretsiz Postgres (yalnızca TEST için).
+# Render'da: New → Blueprint → bu depoyu seçin. ADMIN_PASSWORD sorulacaktır.
+services:
+  - type: web
+    name: yodea-lisans
+    runtime: docker
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: SECRET_KEY
+        generateValue: true
+      - key: ADMIN_USER
+        value: admin
+      - key: ADMIN_PASSWORD
+        sync: false            # ilk kurulumda Render sizden ister (ilk girişte değiştirilir)
+      - key: DATABASE_URL
+        fromDatabase:
+          name: yodea-lisans-db
+          property: connectionString
+      - key: HTTPS_ONLY
+        value: "1"
+      - key: ILETISIM
+        value: info@yodea.com.tr
+
+databases:
+  - name: yodea-lisans-db
+    plan: free

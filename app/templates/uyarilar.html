@@ -1,0 +1,48 @@
+{% extends "base.html" %}{% block baslik %}Uyarılar · Lisans Paneli{% endblock %}{% block icerik %}
+<h1>Uyarılar</h1>
+<p class="ince" style="margin-bottom:16px">Lisans süresi <strong>{{ uyari_gun }} günden az kalan</strong> veya <strong>dolmuş</strong> eğitimler (yalnızca etkin firma ve etkin lisanslar).</p>
+
+{% if not liste %}
+<div class="mesaj" role="status">Şu an yenileme gereken lisans yok.</div>
+{% else %}
+<div class="kutu" style="display:flex;gap:40px;flex-wrap:wrap">
+  <div><div style="font-size:34px;font-weight:800;color:var(--ana);line-height:1.1">{{ dolmus }}</div><div class="ince">süresi dolmuş</div></div>
+  <div><div style="font-size:34px;font-weight:800;color:var(--turuncu);line-height:1.1">{{ yaklasan }}</div><div class="ince">{{ uyari_gun }} gün içinde bitecek</div></div>
+  <div><div style="font-size:34px;font-weight:800;line-height:1.1">{{ firma_gruplari|length }}</div><div class="ince">etkilenen firma</div></div>
+  <div><div style="font-size:34px;font-weight:800;line-height:1.1">{{ kurs_gruplari|length }}</div><div class="ince">etkilenen eğitim</div></div>
+</div>
+
+<h2>Firmaya göre</h2>
+{% for g in firma_gruplari %}
+<div class="kutu">
+  <strong><a href="/panel/firma/{{ g.f.id }}">{{ g.f.ad }}</a></strong>
+  <table style="margin-top:8px"><tr><th>Eğitim</th><th>Bitiş</th><th>Durum</th><th>Kullanıcı</th><th></th></tr>
+  {% for u in g.satirlar %}<tr>
+    <td>{{ u.k.ad }}</td>
+    <td>{{ u.l.bitis|tarih }}</td>
+    <td><span class="rozet {{ u.sinif }}">{{ u.etiket }}</span>
+      {% if u.kalan < 0 %}<span class="ince"> {{ -u.kalan }} gün önce doldu</span>{% elif u.kalan == 0 %}<span class="ince"> bugün bitiyor</span>{% endif %}</td>
+    <td>{{ u.kullanilan }} / {{ u.l.adet }}</td>
+    <td>{% if izin('lisans_yaz') %}<form method="post" action="/panel/lisans/{{ u.l.id }}/uzat" class="satir">
+      <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="donus" value="uyarilar">
+      <input type="number" name="ay" value="12" min="1" max="120" style="width:70px" aria-label="Uzatılacak ay"> <span class="ince">ay</span>
+      <button class="kucuk" type="submit">Süreyi uzat</button></form>{% endif %}</td>
+  </tr>{% endfor %}</table>
+</div>
+{% endfor %}
+
+<h2>Eğitime göre</h2>
+{% for g in kurs_gruplari %}
+<div class="kutu">
+  <strong>{{ g.k.ad }}</strong> <span class="ince">· {{ g.satirlar|length }} firma</span>
+  <table style="margin-top:8px"><tr><th>Firma</th><th>Bitiş</th><th>Durum</th></tr>
+  {% for u in g.satirlar %}<tr>
+    <td><a href="/panel/firma/{{ u.f.id }}">{{ u.f.ad }}</a></td>
+    <td>{{ u.l.bitis|tarih }}</td>
+    <td><span class="rozet {{ u.sinif }}">{{ u.etiket }}</span>
+      {% if u.kalan < 0 %}<span class="ince"> {{ -u.kalan }} gün önce doldu</span>{% elif u.kalan == 0 %}<span class="ince"> bugün bitiyor</span>{% endif %}</td>
+  </tr>{% endfor %}</table>
+</div>
+{% endfor %}
+{% endif %}
+{% endblock %}

@@ -1,0 +1,44 @@
+{% extends "base.html" %}{% block baslik %}{{ f.ad }} · Lisanslarım{% endblock %}{% block icerik %}
+<h1>{{ f.ad }}</h1>
+<p class="ince" style="margin-bottom:18px">Yodea eğitim paketleriniz ve lisans durumları</p>
+
+{% if uyarilar %}
+<div class="kutu uyari" role="alert">
+  <strong>Dikkat: {{ uyarilar|length }} eğitimin lisans süresi {{ uyari_gun }} günden az kaldı veya doldu.</strong>
+  <ul style="margin:8px 0 8px 20px">
+  {% for s in uyarilar %}<li><strong>{{ s.l.kurs.ad }}</strong> —
+    {% if s.kalan < 0 %}<strong>{{ -s.kalan }} gün önce doldu</strong> ({{ s.l.bitis|tarih }})
+    {% elif s.kalan == 0 %}<strong>bugün sona eriyor</strong>
+    {% else %}{{ s.kalan }} gün kaldı ({{ s.l.bitis|tarih }}){% endif %}</li>{% endfor %}
+  </ul>
+  <p>Lisans yenilemesi için <strong>{{ iletisim }}</strong> ile iletişime geçin.</p>
+</div>
+{% endif %}
+
+<div class="kutu"><table>
+  <tr><th>Eğitim (paket)</th><th>Durum</th><th>Lisans süresi</th><th>Kullanıcı</th><th>Paketi indir</th></tr>
+  {% for s in satirlar %}{% set l = s.l %}<tr>
+    <td><strong>{{ l.kurs.ad }}</strong></td>
+    <td><span class="rozet {{ s.sinif }}">{{ s.etiket }}</span></td>
+    <td>{{ l.baslangic|tarih }} – {{ l.bitis|tarih }}</td>
+    <td>{{ s.kullanilan }} / {{ l.adet }}</td>
+    <td>{% if s.etkin %}<a href="/musteri/{{ token }}/paket/{{ l.kurs_id }}?surum=1.2">SCORM 1.2</a> &nbsp;·&nbsp; <a href="/musteri/{{ token }}/paket/{{ l.kurs_id }}?surum=2004">SCORM 2004</a>
+      {% elif s.kalan < 0 %}<span class="ince">Yenileme gerekli</span>{% else %}<span class="ince">—</span>{% endif %}</td>
+  </tr>{% else %}<tr><td colspan="5" class="ince">Bu firmaya henüz paket tanımlanmamış.</td></tr>{% endfor %}
+</table></div>
+
+<h2>Paketi kullanma</h2>
+<div class="kutu">
+  <p>İndirdiğiniz ZIP dosyasını LMS'inize SCORM paketi olarak yükleyin. Çoğu LMS için SCORM 1.2 yeterlidir; LMS'iniz SCORM 2004 istiyorsa onu seçin.
+  Lisans süreniz ve kullanıcı sayınız Yodea tarafından yönetilir; paketi yeniden indirmeniz gerekmez.</p>
+  {% if not f.alan_dogrulama %}
+  <p class="ince" style="margin-top:10px">Paketleriniz firmanıza özeldir; LMS adresinizden bağımsız çalışır.</p>
+  {% elif alanlar %}
+  <p class="ince" style="margin-top:10px">Lisansınıza tanımlı LMS adresleri: <strong>{{ alanlar|join(', ') }}</strong></p>
+  {% elif aktivasyon_acik %}
+  <p class="ince" style="margin-top:10px">Etkinleştirme bekleniyor: paketi LMS'inize yükleyip ilk kez açtığınızda lisansınız o adrese otomatik bağlanır.</p>
+  {% else %}
+  <p class="ince" style="margin-top:10px">LMS adresiniz henüz tanımlı değil. Eğitimin açılabilmesi için {{ iletisim }} ile iletişime geçin.</p>
+  {% endif %}
+</div>
+{% endblock %}

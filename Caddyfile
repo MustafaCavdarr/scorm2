@@ -1,0 +1,4 @@
+# lisans.ornek.com.tr yerine kendi alan adınızı yazın (DNS kaydı sunucuya bakmalı)
+lisans.ornek.com.tr {
+    reverse_proxy app:8000
+}

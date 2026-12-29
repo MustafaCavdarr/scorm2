@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{% block baslik %}Yodea Lisans Paneli{% endblock %}</title>
+<link rel="stylesheet" href="/static/panel.css"><script src="/static/panel.js" defer></script></head>
+<body>
+<header class="ust">
+  <a href="/panel"><img src="/static/yodea_logo.png" alt="Yodea"></a>
+  {% if kullanici %}
+  <nav>
+    {% if not kullanici.parola_degistir %}
+    <a href="/panel">Firmalar</a><a href="/panel/kurslar">Kurslar</a>
+    <a href="/panel/uyarilar">Uyarılar{% if uyari_sayisi %} <span class="rozet kirmizi">{{ uyari_sayisi }}</span>{% endif %}</a>
+    {% if izin('kullanici_yonet') %}<a href="/panel/kullanicilar">Kullanıcılar</a><a href="/panel/gunluk">Günlük</a>{% endif %}
+    {% endif %}
+    <a href="/panel/profil" class="kisi">{{ kullanici.ad_soyad or kullanici.kullanici }} <span class="ince">· {{ roller[kullanici.rol] }}</span></a>
+    <form method="post" action="/panel/cikis" style="display:inline"><input type="hidden" name="csrf" value="{{ csrf }}">
+      <button class="ikincil kucuk" type="submit">Çıkış</button></form>
+  </nav>
+  {% endif %}
+</header>
+<div class="serit"></div>
+<main>
+  {% if mesaj %}<div class="mesaj" role="status">{{ mesaj }}</div>{% endif %}
+  {% if hata %}<div class="mesaj hata" role="alert">{{ hata }}</div>{% endif %}
+  {% block icerik %}{% endblock %}
+</main>
+</body></html>

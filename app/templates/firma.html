@@ -1,0 +1,139 @@
+{% extends "base.html" %}{% block baslik %}{{ f.ad }} · Lisans Paneli{% endblock %}{% block icerik %}
+<p class="ince"><a href="/panel">← Firmalar</a></p>
+<h1>{{ f.ad }} {% if not f.aktif %}<span class="rozet gri">Devre dışı</span>{% endif %}</h1>
+
+<div class="kutu">
+  <form method="post" action="/panel/firma/{{ f.id }}/guncelle" class="satir"><input type="hidden" name="csrf" value="{{ csrf }}">
+    <label>Firma adı<input name="ad" value="{{ f.ad }}" required style="min-width:260px"></label>
+    <label>Notlar<input name="notlar" value="{{ f.notlar }}" style="min-width:200px"></label>
+    {% if f.alan_dogrulama %}<label>LMS alan adları (genel paket için; virgülle)<input name="alan_adlari" value="{{ f.alan_adlari.replace(',', ', ') }}" placeholder="lms.musteri.com, *.musteri.com" style="min-width:300px"></label>{% endif %}
+    <label style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" name="aktif" value="1" {% if f.aktif %}checked{% endif %}> Aktif</label>
+    <fieldset style="border:0;padding:0;flex-basis:100%;display:grid;gap:8px"><legend class="ince" style="font-weight:600;margin-bottom:6px">Alan adı doğrulaması</legend>
+      <label class="secenek"><input type="radio" name="dogrulama" value="alan" {% if f.alan_dogrulama %}checked{% endif %}>
+        <span>Açık: genel paket <span class="ince">Tüm firmalara aynı paket verilir; firma, paketin açıldığı LMS alan adından tanınır. LMS alan adı gerekir (elle, otomatik bağlamayla veya "Tanınmayan alan adları"ndan).</span></span></label>
+      <label class="secenek"><input type="radio" name="dogrulama" value="anahtar" {% if not f.alan_dogrulama %}checked{% endif %}>
+        <span>Kapalı: firmaya özel paket <span class="ince">Lisans anahtarı pakete gömülüdür; LMS alan adından bağımsız çalışır. Alan adı tanımlamaya gerek yok; ortak veya sık değişen LMS adresleri için uygundur.</span></span></label>
+    </fieldset>
+    <button type="submit">Kaydet</button>
+  </form>
+  {% if f.alan_dogrulama %}<p class="ince" style="margin-top:10px">Genel paket (firma anahtarsız) kullanacaksanız, firmanın LMS'inin alan adını yazın. Paket o alan adından açıldığında bu firmanın lisansı geçerli olur.
+  <code>*.musteri.com</code> hem musteri.com'u hem alt alan adlarını kapsar. Alan adını bilmiyorsanız boş bırakın: müşteri paketi bir kez denediğinde Firmalar sayfasında "Tanınmayan alan adları" altında görünür, tek tıkla atayabilirsiniz.</p>{% else %}<p class="ince" style="margin-top:10px">Bu firmada alan adı doğrulaması kapalı: firmaya özel (anahtarlı) paket kullanın. Genel paket bu firma için çalışmaz.</p>{% endif %}
+  <p style="margin-top:14px"><span class="ince">Lisans anahtarı (bu firmaya üretilen tüm paketlerde kullanılır):</span><br><span class="anahtar">{{ f.anahtar }}</span></p>
+  {% if izin('anahtar_yenile') %}<form method="post" action="/panel/firma/{{ f.id }}/anahtar-yenile" style="margin-top:8px" onsubmit="return confirm('Eski anahtarla üretilmiş tüm paketler çalışmaz hale gelir. Devam edilsin mi?')">
+    <input type="hidden" name="csrf" value="{{ csrf }}"><button class="ikincil kucuk" type="submit">Anahtarı yenile</button></form>{% endif %}
+</div>
+
+<div class="kutu">
+  <strong>Firma sayfası (müşteri bağlantısı)</strong>
+  {% if f.portal_token %}
+  <p class="ince" style="margin:8px 0">Bu bağlantıyı firmaya iletin: firma kendi lisanslarını, kalan sürelerini ve kullanıcı sayılarını görür, genel paketleri indirir.
+  Giriş istemez; <strong>bağlantıyı bilen herkes görebilir</strong>, bu yüzden yalnızca firmaya iletin. Firma kullanıcı kimliklerini veya diğer firmaları göremez.</p>
+  <p style="margin-bottom:10px"><span class="anahtar">{{ portal_url }}</span></p>
+  <div class="satir">
+    <form method="post" action="/panel/firma/{{ f.id }}/portal" onsubmit="return confirm('Eski bağlantı geçersiz olur. Devam edilsin mi?')"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="islem" value="yenile"><button class="ikincil kucuk" type="submit">Bağlantıyı yenile</button></form>
+    <form method="post" action="/panel/firma/{{ f.id }}/portal" onsubmit="return confirm('Firma sayfası kapatılsın mı?')"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="islem" value="kapat"><button class="ikincil kucuk" type="submit">Sayfayı kapat</button></form>
+  </div>
+  {% else %}
+  <p class="ince" style="margin:8px 0">Firmaya, aldığı tüm paketleri ve lisans sürelerini gösteren gizli bir sayfa bağlantısı verebilirsiniz.</p>
+  <form method="post" action="/panel/firma/{{ f.id }}/portal"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="islem" value="olustur"><button type="submit">Firma sayfası bağlantısı oluştur</button></form>
+  {% endif %}
+</div>
+
+{% if f.alan_dogrulama %}<div class="kutu">
+  <strong>Otomatik alan adı bağlama</strong>
+  {% if aktivasyon_acik %}
+  <span class="rozet turuncu">Bekleniyor</span> <span class="ince">· {{ f.aktivasyon_bitis|zaman }} (UTC) tarihine kadar</span>
+  <p class="ince" style="margin:8px 0">Müşteri genel paketi yükleyip ilk kez açtığında, açıldığı alan adı bu firmaya <strong>kendiliğinden bağlanır</strong> ve bu pencere kapanır;
+  müşteri hiçbir şey girmez. Aynı kurs için başka bir firmanın da penceresi açıksa karışmasın diye otomatik bağlanmaz.</p>
+  <form method="post" action="/panel/firma/{{ f.id }}/aktivasyon-iptal"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="ikincil kucuk" type="submit">Bekleyişi iptal et</button></form>
+  {% else %}
+  <p class="ince" style="margin:8px 0">Genel paketi müşteriye verdikten <em>önce</em> bu pencereyi açın: müşterinin LMS'inde paketi ilk açan kişi bir şey görmeden firmanın alan adı kayda geçer
+  (ardından kontrol edin: alan adı yukarıdaki kutuda görünür). Müşterinin LMS'i içeriği ortak bir alan adından sunuyorsa bu yöntemi kullanmayın.</p>
+  <form method="post" action="/panel/firma/{{ f.id }}/aktivasyon" class="satir"><input type="hidden" name="csrf" value="{{ csrf }}">
+    <label>Süre (gün)<input type="number" name="gun" min="1" max="30" value="7" style="width:90px"></label>
+    <button type="submit">Başlat</button></form>
+  {% endif %}
+</div>{% endif %}
+
+<h2>Lisanslar</h2>
+{% for s in satirlar %}{% set l = s.l %}
+<div class="kutu">
+  <strong>{{ l.kurs.ad }}</strong> <span class="rozet {{ s.sinif }}">{{ s.etiket }}</span>
+  <span class="ince"> · {{ s.kullanilan }} / {{ l.adet }} kullanıcı</span>
+  <form method="post" action="/panel/lisans/{{ l.id }}/guncelle" class="satir" style="margin-top:12px"><input type="hidden" name="csrf" value="{{ csrf }}">
+    <label>Başlangıç<input type="date" name="baslangic" value="{{ l.baslangic.isoformat() }}" required></label>
+    <label>Bitiş<input type="date" name="bitis" value="{{ l.bitis.isoformat() }}" required></label>
+    <label>Kullanıcı adedi<input type="number" name="adet" min="1" value="{{ l.adet }}" required style="width:110px"></label>
+    <label style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" name="aktif" value="1" {% if l.aktif %}checked{% endif %}> Aktif</label>
+    <button type="submit">Kaydet</button>
+  </form>
+  <form method="post" action="/panel/lisans/{{ l.id }}/uzat" class="satir" style="margin-top:10px"><input type="hidden" name="csrf" value="{{ csrf }}">
+    <label>Yenile (ay)<input type="number" name="ay" min="1" max="120" value="12" style="width:90px"></label>
+    <button class="ikincil" type="submit">Süreyi uzat</button>
+    <span class="ince">Bitiş ile bugünden hangisi geçse ondan itibaren uzatılır.</span>
+  </form>
+  {% if s.kullanimlar %}<details style="margin-top:12px"><summary>Kullanıcılar ({{ s.kullanilan }})</summary>
+  <table style="margin-top:8px"><tr><th>Kimlik (özet)</th><th>Kaynak</th><th>İlk giriş</th><th>Son giriş</th><th>Giriş</th><th></th></tr>
+  {% for k in s.kullanimlar %}<tr><td class="ince">{{ k.ogrenci_hash[:12] }}…</td><td>{{ 'LMS kimliği' if k.kaynak == 'lms' else 'Cihaz' }}</td>
+    <td>{{ k.ilk_giris|zaman }}</td><td>{{ k.son_giris|zaman }}</td><td>{{ k.giris_sayisi }}</td>
+    <td><form method="post" action="/panel/lisans/{{ l.id }}/kullanim/{{ k.id }}/sil" onsubmit="return confirm('Bu koltuk serbest bırakılsın mı?')">
+      <input type="hidden" name="csrf" value="{{ csrf }}"><button class="ikincil kucuk" type="submit">Koltuğu bırak</button></form></td></tr>{% endfor %}
+  </table></details>{% endif %}
+</div>
+{% else %}<p class="ince">Bu firmanın henüz lisansı yok.</p>{% endfor %}
+
+{% if satirlar %}
+<h2>SCORM paketi indir</h2>
+<form method="get" class="kutu" action="/panel/firma/{{ f.id }}/paketler">
+  <p class="ince" style="margin-bottom:12px">Videolar pakette değil, lisans geçerliyse sunucudan gelir. Sürümü seçip kursun düğmesine basın.</p>
+  <div class="satir">
+    <label>SCORM sürümü<select name="surum"><option value="1.2">SCORM 1.2 (çoğu LMS)</option><option value="2004">SCORM 2004 (4. baskı)</option></select></label>
+    <label style="flex:1">Sunucu adresi (pakete yazılır)<input name="adres" value="{{ paket_adres }}" style="min-width:300px"></label>
+  </div>
+  {% if adres_uyari %}<p class="ince" style="margin-top:8px;color:#a3123a"><strong>Dikkat:</strong> {{ adres_uyari }}</p>{% endif %}
+  {% if f.alan_dogrulama %}
+  <p style="margin-top:14px"><strong>Genel paket</strong> <span class="rozet yesil">bu firma için önerilen</span><br><span class="ince">Tüm firmalara aynı paket verilir; firma, LMS alan adından tanınır.</span></p>
+  <div class="satir" style="margin-top:8px">{% for s in satirlar %}<button type="submit" class="ikincil" formaction="/panel/kurs/{{ s.l.kurs_id }}/genel-paket">{{ s.l.kurs.ad }} · genel paket</button>{% endfor %}</div>
+  <details style="margin-top:16px"><summary>Firmaya özel paket (anahtarlı, alan adından bağımsız)</summary>
+    <div class="satir" style="margin-top:10px">{% for s in satirlar %}<button type="submit" class="ikincil" formaction="/panel/firma/{{ f.id }}/paket/{{ s.l.id }}">{{ s.l.kurs.ad }} · indir</button>{% endfor %}
+    <button type="submit">Tüm kurslar (tek ZIP)</button></div></details>
+  {% else %}
+  <p style="margin-top:14px"><strong>Firmaya özel paket</strong> <span class="rozet yesil">bu firma için önerilen</span><br><span class="ince">Lisans anahtarı pakete gömülüdür; LMS alan adından bağımsız çalışır.</span></p>
+  <div class="satir" style="margin-top:8px">{% for s in satirlar %}<button type="submit" class="ikincil" formaction="/panel/firma/{{ f.id }}/paket/{{ s.l.id }}">{{ s.l.kurs.ad }} · indir</button>{% endfor %}
+  <button type="submit">Tüm kurslar (tek ZIP)</button></div>
+  <details style="margin-top:16px"><summary>Genel paket (bu firmada alan adı doğrulaması kapalı olduğu için çalışmaz)</summary>
+    <div class="satir" style="margin-top:10px">{% for s in satirlar %}<button type="submit" class="ikincil" formaction="/panel/kurs/{{ s.l.kurs_id }}/genel-paket">{{ s.l.kurs.ad }} · genel paket</button>{% endfor %}</div></details>
+  {% endif %}
+</form>
+{% endif %}
+
+{% if eklenebilir %}
+<h2>Eğitim (lisans) ata</h2>
+<form method="post" action="/panel/firma/{{ f.id }}/lisans-ekle" class="kutu" data-secim-grup><input type="hidden" name="csrf" value="{{ csrf }}">
+  <div class="alanlar" style="margin-bottom:14px">
+    <label>Başlangıç<input type="date" name="baslangic" value="{{ bugun.isoformat() }}" required></label>
+    <label>Bitiş (satırlara uygulanır)<input type="date" data-varsayilan="bitis" value="{{ varsayilan_bitis.isoformat() }}"></label>
+    <label>Kullanıcı adedi<input type="number" min="1" data-varsayilan="adet" value="10" style="width:110px"></label>
+    <button type="button" class="ikincil" data-uygula>Seçililere uygula</button>
+  </div>
+  <div class="satir" style="margin-bottom:10px">
+    <button type="button" class="ikincil kucuk" data-tumunu-sec>Tümünü seç</button>
+    <button type="button" class="ikincil kucuk" data-tumunu-kaldir>Tümünü kaldır</button>
+    <span class="ince"><strong data-sayac>0</strong> / {{ eklenebilir|length }} eğitim seçili</span>
+  </div>
+  <table class="secimtablo">
+    <thead><tr><th style="width:36px"><input type="checkbox" data-hepsi aria-label="Tümünü seç"></th><th>Eğitim</th><th>Video</th><th>Bitiş</th><th>Kullanıcı adedi</th></tr></thead>
+    <tbody>{% for k in eklenebilir %}<tr>
+      <td><input type="checkbox" class="sec" name="kurs_id" value="{{ k.id }}" aria-label="{{ k.ad }} seç"></td>
+      <td><strong>{{ k.ad }}</strong></td><td class="ince">{{ video_sayilari[k.id] }}</td>
+      <td><input type="date" name="bitis_{{ k.id }}" data-alan="bitis" value="{{ varsayilan_bitis.isoformat() }}"></td>
+      <td><input type="number" name="adet_{{ k.id }}" data-alan="adet" min="1" value="10" style="width:100px"></td>
+    </tr>{% endfor %}</tbody></table>
+  <div style="margin-top:14px"><button type="submit" data-secili-gerekli>Seçili eğitimleri ata (<span data-sayac>0</span>)</button></div>
+</form>
+{% endif %}
+
+<h2>Geçmiş</h2>
+<div class="kutu"><table>{% for o in olaylar %}<tr><td class="ince" style="white-space:nowrap">{{ o.zaman|zaman }} (UTC)</td><td class="ince">{{ o.kullanici or '—' }}</td><td>{{ o.metin }}</td></tr>
+{% else %}<tr><td class="ince">Kayıt yok.</td></tr>{% endfor %}</table></div>
+{% endblock %}

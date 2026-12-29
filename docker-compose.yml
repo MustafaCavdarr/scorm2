@@ -1,0 +1,33 @@
+services:
+  db:
+    image: postgres:16
+    restart: always
+    environment:
+      POSTGRES_DB: lisans
+      POSTGRES_USER: lisans
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+    volumes:
+      - dbdata:/var/lib/postgresql/data
+  app:
+    build: .
+    restart: always
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql://lisans:${DB_PASSWORD}@db:5432/lisans
+      HTTPS_ONLY: "1"
+    depends_on:
+      - db
+  caddy:                      # otomatik https sertifikası
+    image: caddy:2
+    restart: always
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile
+      - caddydata:/data
+    depends_on:
+      - app
+volumes:
+  dbdata:
+  caddydata:

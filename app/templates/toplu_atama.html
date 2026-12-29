@@ -1,0 +1,52 @@
+{% extends "base.html" %}{% block baslik %}Toplu lisans atama · Lisans Paneli{% endblock %}{% block icerik %}
+<p class="ince"><a href="/panel">← Firmalar</a></p>
+<h1>Toplu lisans atama</h1>
+<p class="ince" style="margin-bottom:14px">Firmaları ve eğitimleri seçin; seçilen her firmaya, seçilen her eğitim için aynı süre ve adetle lisans eklenir.
+Zaten lisansı olan firma/eğitim çiftleri atlanır, mevcut lisanslar değişmez.</p>
+<form method="post" action="/panel/toplu-atama"><input type="hidden" name="csrf" value="{{ csrf }}">
+  <div class="iki-sutun">
+    <div class="kutu" id="firma-grup" data-secim-grup>
+      <strong>1. Firmalar</strong>
+      <div class="satir" style="margin:10px 0">
+        <button type="button" class="ikincil kucuk" data-tumunu-sec>Tümünü seç</button>
+        <button type="button" class="ikincil kucuk" data-tumunu-kaldir>Tümünü kaldır</button>
+        <span class="ince"><strong data-sayac>0</strong> / {{ firmalar|length }} seçili</span>
+      </div>
+      <table class="secimtablo"><thead><tr><th style="width:36px"><input type="checkbox" data-hepsi aria-label="Tüm firmaları seç"></th><th>Firma</th><th>Mevcut lisans</th></tr></thead>
+      <tbody>{% for f in firmalar %}<tr><td><input type="checkbox" class="sec" name="firma_id" value="{{ f.id }}" aria-label="{{ f.ad }} seç"></td>
+        <td><strong>{{ f.ad }}</strong></td><td class="ince">{{ lisans_sayilari[f.id] }} eğitim</td></tr>
+      {% else %}<tr><td colspan="3" class="ince">Etkin firma yok.</td></tr>{% endfor %}</tbody></table>
+    </div>
+    <div class="kutu" id="kurs-grup" data-secim-grup>
+      <strong>2. Eğitimler</strong>
+      <div class="satir" style="margin:10px 0">
+        <button type="button" class="ikincil kucuk" data-tumunu-sec>Tümünü seç</button>
+        <button type="button" class="ikincil kucuk" data-tumunu-kaldir>Tümünü kaldır</button>
+        <span class="ince"><strong data-sayac>0</strong> / {{ kurslar|length }} seçili</span>
+      </div>
+      <table class="secimtablo"><thead><tr><th style="width:36px"><input type="checkbox" data-hepsi aria-label="Tüm eğitimleri seç"></th><th>Eğitim</th><th>Video</th></tr></thead>
+      <tbody>{% for k in kurslar %}<tr><td><input type="checkbox" class="sec" name="kurs_id" value="{{ k.id }}" aria-label="{{ k.ad }} seç"></td>
+        <td><strong>{{ k.ad }}</strong></td><td class="ince">{{ video_sayilari[k.id] }}</td></tr>
+      {% else %}<tr><td colspan="3" class="ince">Yayında eğitim yok.</td></tr>{% endfor %}</tbody></table>
+    </div>
+  </div>
+  <div class="kutu">
+    <strong>3. Süre ve kullanıcı adedi</strong>
+    <div class="alanlar" style="margin-top:10px">
+      <label>Başlangıç<input type="date" name="baslangic" value="{{ bugun.isoformat() }}" required></label>
+      <label>Bitiş<input type="date" name="bitis" value="{{ varsayilan_bitis.isoformat() }}" required></label>
+      <label>Kullanıcı adedi<input type="number" name="adet" min="1" value="10" required style="width:110px"></label>
+    </div>
+    <p style="margin-top:14px"><span id="ozet" class="ince">Firma ve eğitim seçin.</span></p>
+    <button type="submit" id="gonder" style="margin-top:8px" disabled>Seçili firmalara ata</button>
+  </div>
+</form>
+<script>
+document.addEventListener('secim', function () {
+  var f = document.querySelectorAll('#firma-grup input.sec:checked').length;
+  var k = document.querySelectorAll('#kurs-grup input.sec:checked').length;
+  document.getElementById('gonder').disabled = !(f && k);
+  document.getElementById('ozet').textContent = (f && k) ? (f + ' firma × ' + k + ' eğitim = en fazla ' + (f * k) + ' lisans eklenecek (olanlar atlanır).') : 'Firma ve eğitim seçin.';
+});
+</script>
+{% endblock %}

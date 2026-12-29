@@ -1,0 +1,8 @@
+{% extends "base.html" %}{% block icerik %}
+<h1>Etkinlik günlüğü</h1>
+<p class="ince" style="margin-bottom:12px">Son 300 kayıt: kim, ne zaman, ne yaptı. Zamanlar UTC'dir.</p>
+<div class="kutu"><table><tr><th>Zaman</th><th>Kim</th><th>Firma</th><th>İşlem</th></tr>
+{% for o in olaylar %}<tr><td class="ince" style="white-space:nowrap">{{ o.zaman|zaman }}</td><td>{{ o.kullanici or '—' }}</td>
+<td>{% if o.firma_id and firmalar.get(o.firma_id) %}<a href="/panel/firma/{{ o.firma_id }}">{{ firmalar[o.firma_id] }}</a>{% else %}<span class="ince">—</span>{% endif %}</td><td>{{ o.metin }}</td></tr>
+{% else %}<tr><td colspan="4" class="ince">Kayıt yok.</td></tr>{% endfor %}</table></div>
+{% endblock %}

@@ -1,0 +1,10 @@
+{% extends "base.html" %}{% block icerik %}
+<h1>Geçici parola</h1>
+<div class="kutu uyari">
+  <p><strong>{{ hedef.kullanici }}</strong> için geçici parola üretildi:</p>
+  <p style="margin:12px 0"><span class="anahtar" style="font-size:20px">{{ parola }}</span></p>
+  <p class="ince">Bu parola <strong>yalnızca şimdi</strong> gösterilir, sayfadan ayrılınca tekrar görüntülenemez. Kullanıcıya güvenli bir yoldan iletin;
+  ilk girişte kendi parolasını belirlemesi istenecek.</p>
+</div>
+<p><a href="/panel/kullanicilar">← Kullanıcılara dön</a></p>
+{% endblock %}
